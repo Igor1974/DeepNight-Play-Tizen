@@ -18,7 +18,7 @@
 2. Откройте **Module Manager** (зеленая кнопка на пульте) -> **Добавить GitHub модуль** (**Add GitHub module**).
 3. Введите:
    ```text
-   Igor1974/DeepNight-Play-Tizen@1.0.0
+   Igor1974/DeepNight-Play-Tizen@1.0.2
    ```
 4. Вернитесь на главный экран TizenBrew и запустите **DeepNight Play**.
 

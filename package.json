@@ -1,7 +1,7 @@
 {
   "name": "deepnight-play-tizen",
   "appName": "DeepNight Play",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "DeepNight Play для Samsung Smart TV (Tizen) - YouTube без рекламы, со SponsorBlock и встроенным ускорением подключения.",
   "packageType": "app",
   "appPath": "app/index.html",
