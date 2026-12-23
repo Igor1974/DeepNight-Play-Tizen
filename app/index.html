@@ -27,7 +27,7 @@
             border: 1px solid rgba(255, 255, 255, 0.14);
             box-shadow: 0 24px 68px rgba(0, 0, 0, 0.72);
             width: 90%;
-            max-width: 720px;
+            max-width: 760px;
         }
         .badge {
             display: inline-block;
@@ -72,33 +72,42 @@
         .ok { color: #6ef0a6; }
         .actions {
             display: none;
-            gap: 14px;
+            gap: 16px;
             margin-top: 24px;
             justify-content: center;
         }
         .btn {
-            padding: 14px 24px;
+            display: inline-block;
+            padding: 15px 26px;
             border-radius: 14px;
-            border: 2px solid rgba(255, 255, 255, 0.18);
+            border: 3px solid rgba(255, 255, 255, 0.18);
             background: rgba(255, 255, 255, 0.08);
             color: #ffffff;
-            font-size: 17px;
+            font-size: 18px;
             font-weight: 600;
             cursor: pointer;
             outline: none;
-            transition: transform 0.15s ease, border-color 0.15s ease;
+            text-decoration: none;
+            user-select: none;
+            transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
         }
         .btn.primary {
-            background: #e50914;
-            border-color: #e50914;
+            background: #c8101c;
+            border-color: #c8101c;
         }
-        .btn:focus {
+        .btn.focused {
             border-color: #ffffff;
-            box-shadow: 0 0 0 3px rgba(229, 9, 20, 0.55);
-            transform: scale(1.03);
+            box-shadow: 0 0 0 4px rgba(229, 9, 20, 0.55);
+            transform: scale(1.04);
+        }
+        .hint {
+            display: none;
+            margin-top: 14px;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.50);
         }
         .meta {
-            margin-top: 20px;
+            margin-top: 18px;
             font-size: 13px;
             color: rgba(255, 255, 255, 0.45);
         }
@@ -115,26 +124,31 @@
         <div class="spinner" id="spinner"></div>
         <div class="status" id="status">Запуск локального сервиса...</div>
         <div class="actions" id="actions">
-            <button id="openBtn" class="btn primary" tabindex="1">Открыть YouTube TV</button>
-            <button id="proBtn" class="btn" tabindex="2">Активировать PRO (399 руб.)</button>
+            <div id="openBtn" class="btn primary focused" role="button">Открыть YouTube TV</div>
+            <div id="proBtn" class="btn" role="button">Активировать PRO (399 руб.)</div>
         </div>
-        <div class="meta" id="meta">DeepNight Play v1.0.0</div>
+        <div class="hint" id="hint">Пульт: Влево / Вправо - выбор, ОК (Enter) - подтвердить</div>
+        <div class="meta" id="meta">DeepNight Play v1.0.1</div>
     </div>
     <script>
         (function () {
-            var EXPECTED_VERSION = '1.0.0';
+            var EXPECTED_VERSION = '1.0.1';
             var PROXY = 'http://localhost:8100';
             var targetUrl = PROXY + '/tv';
             var activateUrl = PROXY + '/dn/activate-tv';
             var statusEl = document.getElementById('status');
             var metaEl = document.getElementById('meta');
             var actionsEl = document.getElementById('actions');
+            var hintEl = document.getElementById('hint');
             var spinnerEl = document.getElementById('spinner');
             var openBtn = document.getElementById('openBtn');
             var proBtn = document.getElementById('proBtn');
             var attempts = 0;
             var updateTried = false;
             var autoLaunchTimer = null;
+            var actionsReady = false;
+            var selectedIdx = 0;
+            var navigating = false;
 
             function cancelAutoLaunch() {
                 if (autoLaunchTimer) {
@@ -143,28 +157,112 @@
                 }
             }
 
-            openBtn.onclick = function () {
+            function renderSelection() {
+                if (selectedIdx === 1) {
+                    openBtn.className = 'btn primary';
+                    proBtn.className = 'btn focused';
+                } else {
+                    openBtn.className = 'btn primary focused';
+                    proBtn.className = 'btn';
+                }
+            }
+
+            function goTo(urlStr, label) {
+                if (navigating) return;
+                navigating = true;
                 cancelAutoLaunch();
-                window.location.replace(targetUrl);
+                statusEl.className = 'status ok';
+                statusEl.textContent = label;
+                try {
+                    window.location.href = urlStr;
+                } catch (e) {
+                    window.location.replace(urlStr);
+                }
+            }
+
+            function confirmSelection() {
+                if (selectedIdx === 1) {
+                    goTo(activateUrl, 'Открываем окно активации PRO...');
+                } else {
+                    goTo(targetUrl, 'Открываем YouTube TV...');
+                }
+            }
+
+            openBtn.onclick = function () {
+                selectedIdx = 0;
+                renderSelection();
+                confirmSelection();
             };
             proBtn.onclick = function () {
-                cancelAutoLaunch();
-                window.location.replace(activateUrl);
+                selectedIdx = 1;
+                renderSelection();
+                confirmSelection();
             };
-            proBtn.onfocus = cancelAutoLaunch;
 
-            document.addEventListener('keydown', function (e) {
-                if (actionsEl.style.display !== 'flex') return;
-                if (e.keyCode === 39 || e.key === 'ArrowRight') {
+            function isConfirmKey(e) {
+                var kc = e.keyCode || e.which || 0;
+                var k = e.key || '';
+                return (
+                    kc === 13 ||
+                    kc === 23 ||
+                    kc === 32 ||
+                    kc === 65376 ||
+                    kc === 29443 ||
+                    k === 'Enter' ||
+                    k === 'Select' ||
+                    k === 'Accept' ||
+                    k === ' '
+                );
+            }
+
+            function handleNavKey(e) {
+                if (!actionsReady) return;
+                var kc = e.keyCode || e.which || 0;
+                var k = e.key || '';
+                if (kc === 39 || k === 'ArrowRight') {
+                    e.preventDefault();
+                    e.stopPropagation();
                     cancelAutoLaunch();
-                    proBtn.focus();
-                } else if (e.keyCode === 37 || e.key === 'ArrowLeft') {
-                    openBtn.focus();
-                } else if (e.keyCode === 13 || e.key === 'Enter') {
-                    if (document.activeElement === proBtn) proBtn.click();
-                    else openBtn.click();
+                    selectedIdx = 1;
+                    renderSelection();
+                    return;
                 }
-            });
+                if (kc === 37 || k === 'ArrowLeft') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    cancelAutoLaunch();
+                    selectedIdx = 0;
+                    renderSelection();
+                    return;
+                }
+                if (isConfirmKey(e)) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    confirmSelection();
+                    return;
+                }
+                if (kc === 40 || k === 'ArrowDown') {
+                    e.preventDefault();
+                    cancelAutoLaunch();
+                    selectedIdx = selectedIdx === 0 ? 1 : 0;
+                    renderSelection();
+                    return;
+                }
+                if (kc > 0 && kc !== 10009) {
+                    hintEl.textContent = 'Нажата клавиша keyCode=' + kc + ' (' + k + ')';
+                }
+            }
+
+            // Capture phase on window ensures Samsung Tizen TV WebEngine never swallows OK/Enter
+            window.addEventListener('keydown', handleNavKey, true);
+            window.addEventListener('keyup', function (e) {
+                if (!actionsReady || navigating) return;
+                if (isConfirmKey(e)) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    confirmSelection();
+                }
+            }, true);
 
             function syncLicenseAndContinue(srvVer, nodeVer) {
                 var lsFirst = 0, lsLast = 0, lsKey = '';
@@ -191,9 +289,7 @@
                                 if (lic.isProPermanent && lic.savedKey) localStorage.setItem('dn_pt_key', lic.savedKey);
                             } catch (e) {}
                             if (!lic.hasAccess) {
-                                statusEl.className = 'status warn';
-                                statusEl.textContent = 'Пробный период завершен. Открываем окно активации PRO...';
-                                setTimeout(function () { window.location.replace(activateUrl); }, 600);
+                                goTo(activateUrl, 'Пробный период завершен. Открываем активацию PRO...');
                                 return;
                             }
                             probeAndLaunch(srvVer, nodeVer, lic);
@@ -222,21 +318,21 @@
                                 var info = JSON.parse(xhr.responseText);
                                 if (info && info.ok) {
                                     if (lic && lic.isProPermanent) {
-                                        statusEl.className = 'status ok';
-                                        statusEl.textContent = 'DeepNight Play PRO • Связь установлена (' + info.ms + ' мс), открываем...';
-                                        window.location.replace(targetUrl);
+                                        goTo(targetUrl, 'DeepNight Play PRO • Связь установлена (' + info.ms + ' мс), открываем...');
                                         return;
                                     }
                                     var daysLeft = lic ? lic.trialDaysLeft : 7;
                                     spinnerEl.style.display = 'none';
                                     statusEl.className = 'status ok';
                                     statusEl.textContent = 'Связь установлена (' + info.ms + ' мс) • Пробный период: осталось ' + daysLeft + ' дн.';
-                                    openBtn.textContent = 'Открыть YouTube TV';
                                     actionsEl.style.display = 'flex';
-                                    openBtn.focus();
+                                    hintEl.style.display = 'block';
+                                    actionsReady = true;
+                                    selectedIdx = 0;
+                                    renderSelection();
                                     autoLaunchTimer = setTimeout(function () {
-                                        window.location.replace(targetUrl);
-                                    }, 3200);
+                                        goTo(targetUrl, 'Открываем YouTube TV...');
+                                    }, 3500);
                                     return;
                                 }
                                 statusEl.className = 'status warn';
@@ -273,7 +369,7 @@
                             statusEl.textContent = 'Перезапуск сервиса v' + EXPECTED_VERSION + '...';
                             setTimeout(checkReady, 1500);
                         } else {
-                            statusEl.textContent = 'Не удалось обновить в памяти - перезагрузите ТВ кнопкой питания (5 сек).';
+                            statusEl.textContent = 'Перезагрузите ТВ кнопкой питания (5 сек) для применения v' + EXPECTED_VERSION;
                             setTimeout(checkReady, 3000);
                         }
                     }
