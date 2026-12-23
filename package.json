@@ -1,0 +1,24 @@
+{
+  "name": "deepnight-play-tizen",
+  "appName": "DeepNight Play",
+  "version": "1.0.0",
+  "description": "DeepNight Play для Samsung Smart TV (Tizen) - YouTube без рекламы, со SponsorBlock и встроенным ускорением подключения.",
+  "packageType": "app",
+  "appPath": "app/index.html",
+  "serviceFile": "dist/service.js",
+  "keys": [
+    "MediaPlayPause",
+    "MediaPlay",
+    "MediaPause",
+    "MediaStop",
+    "MediaFastForward",
+    "MediaRewind",
+    "MediaTrackNext",
+    "MediaTrackPrevious"
+  ],
+  "author": "Igor1974 (DeepNight Ecosystem)",
+  "repository": {
+    "url": "https://github.com/Igor1974/DeepNight-Play-Tizen"
+  },
+  "license": "UNLICENSED"
+}
